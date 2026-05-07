@@ -1,0 +1,21 @@
+# HarmonyOS / OpenHarmony build cache
+.hvigor/
+entry/build/
+entry/.cxx/
+build/
+
+# npm / ohos dependencies
+node_modules/
+
+# IDE config
+.idea/
+.local/
+
+# macOS
+.DS_Store
+
+# Local properties
+local.properties
+
+# Compiled packages
+*.har
