@@ -386,7 +386,7 @@ struct UnitSection {
                 GridItem() {
                   PageThumbnail({
                     page: page,
-                    onClick: () => this.onPageClick(page, this.unit),
+                    onTap: () => this.onPageClick(page, this.unit),
                     onRename: () => this.onRenamePage(page, this.unit.id),
                     onDelete: () => this.onDeletePage(page, this.unit.id)
                   })
@@ -423,7 +423,8 @@ struct UnitSection {
 @Component
 struct PageThumbnail {
   @Prop page: TextbookPage;
-  onClick: () => void = () => {};
+  onTap: () => void = () => {
+  };
   onRename: () => void = () => {};
   onDelete: () => void = () => {};
 
@@ -457,8 +458,7 @@ struct PageThumbnail {
           .width(24)
           .height(24)
           .textAlign(TextAlign.Center)
-          .onClick((event: ClickEvent) => {
-            event.stopPropagation();
+          .onClick(() => {
             this.showMenu();
           })
           .margin(4)
@@ -475,7 +475,7 @@ struct PageThumbnail {
     }
     .width('100%')
     .onClick(() => {
-      this.onClick();
+      this.onTap();
     })
   }
 

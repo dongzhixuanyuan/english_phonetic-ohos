@@ -15,6 +15,18 @@
     {
       "name": "app_name",
       "value": "英语音标点读"
+    },
+    {
+      "name": "Camera_reason",
+      "value": "用于拍照识别学习内容"
+    },
+    {
+      "name": "ReadMedia_reason",
+      "value": "用于读取媒体文件"
+    },
+    {
+      "name": "WriteMedia_reason",
+      "value": "用于保存媒体文件"
     }
   ]
 }

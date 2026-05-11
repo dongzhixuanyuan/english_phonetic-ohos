@@ -22,8 +22,9 @@ class PhoneticDictionaryService {
     const userData = await this.pref.get(USER_EXTENSIONS_KEY, '{}') as string;
     try {
       const userDict = JSON.parse(userData) as Record<string, string>;
-      for (const [word, phonetic] of Object.entries(userDict)) {
-        this.phoneticDict.set(word.toLowerCase(), phonetic);
+      const entries = Object.entries(userDict);
+      for (let i = 0; i < entries.length; i++) {
+        this.phoneticDict.set(entries[i][0].toLowerCase(), entries[i][1]);
       }
     } catch (e) {
       // 忽略解析错误
@@ -41,8 +42,10 @@ class PhoneticDictionaryService {
       const jsonStr = decoder.decodeToString(rawData);
       const json = JSON.parse(jsonStr) as Record<string, Record<string, string>>;
 
-      for (const [word, info] of Object.entries(json)) {
-        const key = word.toLowerCase();
+      const entries = Object.entries(json);
+      for (let i = 0; i < entries.length; i++) {
+        const key = entries[i][0].toLowerCase();
+        const info = entries[i][1];
         this.phoneticDict.set(key, info['phonetic'] ?? '');
         this.meaningDict.set(key, info['meaning'] ?? '');
       }

@@ -1,4 +1,4 @@
-import { router } from '@kit.ArkUI';
+import { router, display } from '@kit.ArkUI';
 import { image } from '@kit.ImageKit';
 import { Textbook, TextbookUnit, TextbookPage, WordAnnotation } from '../models/Models';
 import { textbookViewModel } from '../viewmodel/TextbookViewModel';
@@ -19,10 +19,10 @@ struct ReaderPage {
   @State imgHeight: number = 0;
 
   // 缩放与拖拽
-  @State scale: number = 1.0;
+  @State imgScale: number = 1.0;
   @State offsetX: number = 0;
   @State offsetY: number = 0;
-  @State lastScale: number = 1.0;
+  @State lastImgScale: number = 1.0;
   @State lastOffsetX: number = 0;
   @State lastOffsetY: number = 0;
 
@@ -68,7 +68,7 @@ struct ReaderPage {
       const imageSource = image.createImageSource(imageBuf);
       this.pixelMap = await imageSource.createPixelMap();
       imageSource.release();
-      const info = this.pixelMap.getImageInfo();
+      const info = await this.pixelMap.getImageInfo();
       this.imgWidth = info.size.width;
       this.imgHeight = info.size.height;
     }
@@ -84,24 +84,24 @@ struct ReaderPage {
               .width('100%')
               .height('100%')
               .objectFit(ImageFit.Contain)
-              .scale({ x: this.scale, y: this.scale })
+              .scale({ x: this.imgScale, y: this.imgScale })
               .translate({ x: this.offsetX, y: this.offsetY })
               .gesture(
                 GestureGroup(GestureMode.Parallel,
                   PinchGesture()
                     .onActionStart(() => {
-                      this.lastScale = this.scale;
+                      this.lastImgScale = this.imgScale;
                     })
                     .onActionUpdate((event: GestureEvent) => {
-                      this.scale = this.lastScale * event.scale;
+                      this.imgScale = this.lastImgScale * event.scale;
                     })
                     .onActionEnd(() => {
-                      if (this.scale < 1.0) {
-                        this.scale = 1.0;
+                      if (this.imgScale < 1.0) {
+                        this.imgScale = 1.0;
                         this.offsetX = 0;
                         this.offsetY = 0;
                       }
-                      this.lastScale = this.scale;
+                      this.lastImgScale = this.imgScale;
                     }),
                   PanGesture()
                     .onActionStart(() => {
@@ -109,7 +109,7 @@ struct ReaderPage {
                       this.lastOffsetY = this.offsetY;
                     })
                     .onActionUpdate((event: GestureEvent) => {
-                      if (this.scale > 1.0) {
+                      if (this.imgScale > 1.0) {
                         this.offsetX = this.lastOffsetX + event.offsetX;
                         this.offsetY = this.lastOffsetY + event.offsetY;
                       }
@@ -122,22 +122,20 @@ struct ReaderPage {
 
             // 标注层
             ForEach(this.page?.annotations ?? [], (annotation: WordAnnotation) => {
-              const frame = this.calculateFrame(annotation);
               WordBoundingBox({
                 annotation: annotation,
-                frame: frame,
+                frame: this.calculateFrame(annotation),
                 isPopoverVisible: this.popoverAnnotation?.id === annotation.id,
                 isSpeaking: speechService.currentWord?.toLowerCase() === annotation.word.toLowerCase(),
                 isEditMode: this.isEditMode,
                 isSelected: this.selectedAnnotationId === annotation.id
               })
-                .position({ x: frame.x, y: frame.y })
-                .width(frame.width)
-                .height(frame.height)
-                .scale({ x: this.scale, y: this.scale })
+                .position({ x: this.calculateFrame(annotation).x, y: this.calculateFrame(annotation).y })
+                .width(this.calculateFrame(annotation).width)
+                .height(this.calculateFrame(annotation).height)
+                .scale({ x: this.imgScale, y: this.imgScale })
                 .translate({ x: this.offsetX, y: this.offsetY })
                 .onClick((event: ClickEvent) => {
-                  event.stopPropagation();
                   this.handleAnnotationTap(annotation);
                 })
                 .gesture(
@@ -157,7 +155,6 @@ struct ReaderPage {
 
             // 浮层
             if (this.popoverAnnotation) {
-              const popoverFrame = this.calculateFrame(this.popoverAnnotation);
               WordPopover({
                 annotation: this.popoverAnnotation,
                 onSpeak: () => {
@@ -168,10 +165,10 @@ struct ReaderPage {
                 }
               })
                 .position({
-                  x: this.clampPopoverX(popoverFrame),
-                  y: this.clampPopoverY(popoverFrame)
+                  x: this.clampPopoverX(this.calculateFrame(this.popoverAnnotation)),
+                  y: this.clampPopoverY(this.calculateFrame(this.popoverAnnotation))
                 })
-                .scale({ x: this.scale, y: this.scale })
+                .scale({ x: this.imgScale, y: this.imgScale })
                 .translate({ x: this.offsetX, y: this.offsetY })
             }
           }
@@ -190,7 +187,7 @@ struct ReaderPage {
         Blank()
         BottomToolbar({
           isEditMode: this.isEditMode,
-          canReset: this.scale > 1.0,
+          canReset: this.imgScale > 1.0,
           onToggleEdit: () => {
             this.isEditMode = !this.isEditMode;
             this.selectedAnnotationId = null;
@@ -200,8 +197,8 @@ struct ReaderPage {
             this.reprocessPage();
           },
           onResetZoom: () => {
-            this.scale = 1.0;
-            this.lastScale = 1.0;
+            this.imgScale = 1.0;
+            this.lastImgScale = 1.0;
             this.offsetX = 0;
             this.offsetY = 0;
             this.lastOffsetX = 0;
@@ -212,7 +209,6 @@ struct ReaderPage {
       }
       .width('100%')
       .height('100%')
-      .pointerEvents(PointerEvents.None)
 
       // 编辑对话框遮罩
       if (this.showEditDialog) {
@@ -268,7 +264,24 @@ struct ReaderPage {
     const width = annotation.normalizedWidth * this.imgWidth * scaleX;
     const height = annotation.normalizedHeight * this.imgHeight * scaleY;
 
-    return { x, y, width, height };
+    const minX = x;
+    const minY = y;
+    const maxX = x + width;
+    const maxY = y + height;
+    const midX = x + width / 2;
+    const midY = y + height / 2;
+    return {
+      x,
+      y,
+      width,
+      height,
+      minX,
+      minY,
+      maxX,
+      maxY,
+      midX,
+      midY
+    };
   }
 
   private handleAnnotationTap(annotation: WordAnnotation): void {
@@ -408,17 +421,6 @@ interface FrameResult {
   midY: number;
 }
 
-// 扩展 String 原型判断空字符串
-  return str.length === 0;
-}
-
-  return this.length === 0;
-};
-
-    isEmpty(): boolean;
-  }
-}
-
 @Component
 struct WordBoundingBox {
   @Prop annotation: WordAnnotation;
@@ -437,7 +439,7 @@ struct WordBoundingBox {
       .borderColor(this.getBorderColor())
       .backgroundColor(this.getBackgroundColor())
       .scale({ x: this.isSpeaking ? 1.05 : 1.0, y: this.isSpeaking ? 1.05 : 1.0 })
-      .animation({ duration: 200, curve: Curve.Spring })
+      .animation({ duration: 200, curve: Curve.EaseInOut })
   }
 
   private getBorderColor(): ResourceColor {
@@ -467,7 +469,7 @@ struct WordPopover {
       Row() {
         Text(this.annotation.word)
           .fontSize(17)
-          .fontWeight(FontWeight.SemiBold)
+          .fontWeight(FontWeight.Medium)
 
         Blank()
 
@@ -499,9 +501,8 @@ struct WordPopover {
           .width('100%')
       }
 
-      const meaning = phoneticDictionaryService.lookupMeaning(this.annotation.word);
-      if (meaning && meaning.length > 0) {
-        Text(meaning)
+      if (phoneticDictionaryService.lookupMeaning(this.annotation.word)) {
+        Text(phoneticDictionaryService.lookupMeaning(this.annotation.word)!)
           .fontSize(15)
           .fontColor('#333333')
           .width('100%')
@@ -566,7 +567,6 @@ struct BottomToolbar {
     .padding(16)
     .backgroundColor('rgba(255,255,255,0.9)')
     .borderRadius(20)
-    .pointerEvents(PointerEvents.Auto)
   }
 }
 
@@ -610,9 +610,8 @@ struct AnnotationEditDialog {
           .onChange((value: string) => this.onPhoneticChange(value))
 
         if (this.phonetic.length === 0 && this.word.length > 0) {
-          const autoPhonetic = phoneticDictionaryService.lookup(this.word);
-          if (autoPhonetic) {
-            Text('自动匹配: ' + autoPhonetic)
+          if (phoneticDictionaryService.lookup(this.word)) {
+            Text('自动匹配: ' + phoneticDictionaryService.lookup(this.word))
               .fontSize(12)
               .fontColor('#34C759')
               .width('100%')
@@ -654,6 +653,5 @@ struct AnnotationEditDialog {
     .padding(24)
     .backgroundColor(Color.White)
     .borderRadius(16)
-    .pointerEvents(PointerEvents.Auto)
   }
 }

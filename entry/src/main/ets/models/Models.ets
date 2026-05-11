@@ -20,7 +20,7 @@ export class WordAnnotation {
     this.normalizedHeight = normalizedHeight;
   }
 
-  static fromJSON(json: Record<string, Object>): WordAnnotation {
+  static fromJSON(json: Record<string, ESObject>): WordAnnotation {
     const a = new WordAnnotation();
     a.id = json['id'] as string;
     a.word = json['word'] as string;
@@ -32,16 +32,16 @@ export class WordAnnotation {
     return a;
   }
 
-  toJSON(): Record<string, Object> {
-    return {
-      id: this.id,
-      word: this.word,
-      phonetic: this.phonetic,
-      normalizedX: this.normalizedX,
-      normalizedY: this.normalizedY,
-      normalizedWidth: this.normalizedWidth,
-      normalizedHeight: this.normalizedHeight
-    };
+  toJSON(): Record<string, ESObject> {
+    const obj: Record<string, ESObject> = {};
+    obj['id'] = this.id;
+    obj['word'] = this.word;
+    obj['phonetic'] = this.phonetic;
+    obj['normalizedX'] = this.normalizedX;
+    obj['normalizedY'] = this.normalizedY;
+    obj['normalizedWidth'] = this.normalizedWidth;
+    obj['normalizedHeight'] = this.normalizedHeight;
+    return obj;
   }
 }
 
@@ -60,24 +60,25 @@ export class TextbookPage {
     this.annotations = annotations;
   }
 
-  static fromJSON(json: Record<string, Object>): TextbookPage {
+  static fromJSON(json: Record<string, ESObject>): TextbookPage {
     const p = new TextbookPage();
     p.id = json['id'] as string;
     p.name = json['name'] as string;
     p.imagePath = json['imagePath'] as string;
     p.order = json['order'] as number;
-    p.annotations = (json['annotations'] as Array<Record<string, Object>>)?.map(a => WordAnnotation.fromJSON(a)) ?? [];
+    p.annotations =
+      (json['annotations'] as Array<Record<string, ESObject>>)?.map(a => WordAnnotation.fromJSON(a)) ?? [];
     return p;
   }
 
-  toJSON(): Record<string, Object> {
-    return {
-      id: this.id,
-      name: this.name,
-      imagePath: this.imagePath,
-      order: this.order,
-      annotations: this.annotations.map(a => a.toJSON())
-    };
+  toJSON(): Record<string, ESObject> {
+    const obj: Record<string, ESObject> = {};
+    obj['id'] = this.id;
+    obj['name'] = this.name;
+    obj['imagePath'] = this.imagePath;
+    obj['order'] = this.order;
+    obj['annotations'] = this.annotations.map(a => a.toJSON());
+    return obj;
   }
 }
 
@@ -94,22 +95,22 @@ export class TextbookUnit {
     this.pages = pages;
   }
 
-  static fromJSON(json: Record<string, Object>): TextbookUnit {
+  static fromJSON(json: Record<string, ESObject>): TextbookUnit {
     const u = new TextbookUnit();
     u.id = json['id'] as string;
     u.name = json['name'] as string;
     u.order = json['order'] as number;
-    u.pages = (json['pages'] as Array<Record<string, Object>>)?.map(p => TextbookPage.fromJSON(p)) ?? [];
+    u.pages = (json['pages'] as Array<Record<string, ESObject>>)?.map(p => TextbookPage.fromJSON(p)) ?? [];
     return u;
   }
 
-  toJSON(): Record<string, Object> {
-    return {
-      id: this.id,
-      name: this.name,
-      order: this.order,
-      pages: this.pages.map(p => p.toJSON())
-    };
+  toJSON(): Record<string, ESObject> {
+    const obj: Record<string, ESObject> = {};
+    obj['id'] = this.id;
+    obj['name'] = this.name;
+    obj['order'] = this.order;
+    obj['pages'] = this.pages.map(p => p.toJSON());
+    return obj;
   }
 }
 
@@ -129,23 +130,23 @@ export class Textbook {
     this.units = units;
   }
 
-  static fromJSON(json: Record<string, Object>): Textbook {
+  static fromJSON(json: Record<string, ESObject>): Textbook {
     const t = new Textbook();
     t.id = json['id'] as string;
     t.name = json['name'] as string;
     t.coverImagePath = json['coverImagePath'] as string | null;
     t.createdAt = json['createdAt'] as number;
-    t.units = (json['units'] as Array<Record<string, Object>>)?.map(u => TextbookUnit.fromJSON(u)) ?? [];
+    t.units = (json['units'] as Array<Record<string, ESObject>>)?.map(u => TextbookUnit.fromJSON(u)) ?? [];
     return t;
   }
 
-  toJSON(): Record<string, Object> {
-    return {
-      id: this.id,
-      name: this.name,
-      coverImagePath: this.coverImagePath,
-      createdAt: this.createdAt,
-      units: this.units.map(u => u.toJSON())
-    };
+  toJSON(): Record<string, ESObject> {
+    const obj: Record<string, ESObject> = {};
+    obj['id'] = this.id;
+    obj['name'] = this.name;
+    obj['coverImagePath'] = this.coverImagePath;
+    obj['createdAt'] = this.createdAt;
+    obj['units'] = this.units.map(u => u.toJSON());
+    return obj;
   }
 }
